@@ -5,6 +5,9 @@
 
 mod boot;
 mod capacity;
+mod model_info;
+mod precall;
+mod prompt_estimate;
 mod router;
 
 pub use boot::NativeBootHost;
@@ -15,26 +18,33 @@ use std::sync::Arc;
 
 use litellm_gateway_auth::AuthenticatedRequest;
 use litellm_gateway_inference::routing::{Host, RouteAttempt};
-use litellm_router_core::HostFacts;
+use litellm_model_catalog::Catalog;
+use litellm_router_core::{Capability, Deployment, HostFacts};
 
 use crate::{Gateway, callbacks, callbacks::Callbacks};
 
-/// What the native host serves: every route the gateway mounts, and none of the host steps a
-/// setting may need.
+/// What the native host serves: every route the gateway mounts, and of the host steps a setting
+/// may need, the pre-call facts.
 pub const FACTS: HostFacts = HostFacts {
-    capabilities: &[],
+    capabilities: &[Capability::PreCallFacts],
     supports: |_, _| true,
 };
 
-/// The host the gateway's routes are served through.
-#[derive(Default)]
+/// The host the gateway's routes are served through, over the cost map it reads each deployment's
+/// context window from.
 pub struct NativeHost {
     callbacks: Arc<Callbacks>,
+    catalog: Arc<Catalog>,
 }
 
 impl NativeHost {
-    pub fn new(callbacks: Arc<Callbacks>) -> Self {
-        Self { callbacks }
+    pub fn new(callbacks: Arc<Callbacks>, catalog: Arc<Catalog>) -> Self {
+        Self { callbacks, catalog }
+    }
+
+    /// The context window the pre-call checks hold a prompt for `deployment` to.
+    pub(crate) async fn window(&self, deployment: &Deployment) -> Option<i64> {
+        precall::window(&self.catalog, deployment).await
     }
 }
 
@@ -56,6 +66,7 @@ impl Host for NativeHost {
             gateway,
             identity,
             route,
+            catalog: &self.catalog,
         }
     }
 }

@@ -1,6 +1,7 @@
 //! The router settings router-core serves only through a host step the native host does not
-//! answer, since `host::FACTS` names no capability. In front of Python the router is built from
-//! [`native`], which leaves them out, and every request one of them reaches goes to Python.
+//! answer, since `host::FACTS` names the pre-call facts alone. In front of Python the router is
+//! built from [`native`], which leaves them out, and every request one of them reaches goes to
+//! Python.
 
 use std::collections::BTreeMap;
 
@@ -59,7 +60,6 @@ pub(in crate::admit) fn native(settings: &RouterSettings) -> RouterSettings {
                 .collect()
         }),
         model_group_affinity_config: None,
-        enable_pre_call_checks: None,
         enable_health_check_routing: None,
         enable_tag_filtering: None,
         optional_pre_call_checks: None,

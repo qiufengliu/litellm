@@ -145,7 +145,7 @@ async fn admitted_state(
     let native = Admit::native_config(config);
     let resources = Resources::build(&native)?;
     let state = AppState::over(&native, environment, &resources).await?;
-    let admit = Admit::new(config, environment, &state);
+    let admit = Admit::new(config, environment, &state).await;
     Ok((state, admit))
 }
 
